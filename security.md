@@ -36,8 +36,8 @@ MOOR does not promise anonymity. It removes some links, and an observer with eno
 
 Anyone reading the chain can see:
 
-- For a deposit, the depositing address, the token and the amount.
-- For a withdrawal, the recipient address, the token, the amount, the 0.10% MOOR fee and any native-coin refund.
+- For a deposit, the depositing address, the token, the amount and the 0.15% MOOR fee.
+- For a withdrawal, the recipient address, the token, the amount, the 0.15% MOOR fee and any native-coin refund.
 - For a Private Swap, the input and output tokens, the route, the amount in, the 0.20% swap fee, the amount out, the minimum you set, and the surplus above that minimum. The surplus becomes a note whose value and asset are public; its owner is not.
 - For every pool transaction, that it used the pool, when it landed, the address that submitted it, and the relayer fee it paid. A relayed private send names no token.
 - If you submit from your own wallet instead of through a relayer, that wallet is the submitter.
@@ -122,7 +122,7 @@ These hold for the current implementations. An upgrade passed by governance can 
 - Each vault holds one asset. Only its Pool can move user funds out of it, inside one of the Pool's transactions.
 - A deposit must arrive in full, so a token that takes a fee on transfer cannot be deposited.
 - User funds and accrued fees are counted apart. A payout can take at most the user funds; a fee sweep takes exactly the accrued fees. Every payout and sweep reverts unless the balance afterwards still covers both.
-- Fees can only go to one address fixed in the code. Anyone can trigger the sweep. If that address is frozen, only the sweep fails; withdrawals keep working.
+- Fees can only go to one address fixed in the code. Anyone can trigger the sweep. If that address is frozen, only the sweep fails; deposits and withdrawals keep working.
 - Losses from one token, whether from a bug, a hostile token or an issuer freeze, cannot exceed what that token's vault holds. A flaw in the shared circuit or Pool, though, could reach every token on every chain.
 
 ### Private Swap

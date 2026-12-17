@@ -24,14 +24,14 @@ The Pool and the vaults are upgradeable only through MOOR's onchain governance, 
 
 Each vault keeps two counters:
 
-- `backed`: user funds of this asset on this chain. It rises by the measured balance change on every deposit and falls on every payout and every fee accrued.
-- `accruedFees`: MOOR fees not yet swept. It rises only when a fee is moved out of `backed`, and falls only to zero, by a sweep.
+- `backed`: user funds of this asset on this chain. It rises on every deposit by the measured balance change minus the deposit fee, and falls on every payout and every withdrawal or swap fee accrued.
+- `accruedFees`: MOOR fees not yet swept. It rises by the deposit fee on a deposit and when a withdrawal or swap fee is moved out of `backed`, and falls only to zero, by a sweep.
 
 A payout can take at most `backed` and never touches `accruedFees`. A sweep takes exactly `accruedFees` and never touches `backed`. Every payout and sweep reverts unless the vault's balance afterwards still covers `backed + accruedFees`.
 
 So a vault's balance is always `backed + accruedFees`, plus anything forced in without a deposit (a direct token transfer, a self-destruct). That extra is never paid to anyone.
 
-Fees are not sent out during a withdrawal. Anyone can call `sweepFees`, which takes no argument and sends all of `accruedFees` to the fixed fee recipient address. If an issuer freezes that recipient, only the sweep fails; withdrawals keep working. See [Fees](fees.md).
+Fees are not sent out during a deposit or a withdrawal. Anyone can call `sweepFees`, which takes no argument and sends all of `accruedFees` to the fixed fee recipient address. If an issuer freezes that recipient, only the sweep fails; deposits and withdrawals keep working. See [Fees](fees.md).
 
 Two token behaviours need a note:
 

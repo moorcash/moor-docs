@@ -26,14 +26,15 @@ A join-split has only two main inputs. When a payment needs more than two notes,
 
 A deposit moves tokens from the caller's wallet into a new note owned by the caller.
 
-- `extAmount` is the amount, positive. `token` names the asset, with the zero address for the native coin.
-- `recipient`, `moorFee` and `refund` must be zero.
+- `extAmount` is the amount the caller sends, E, positive. `token` names the asset, with the zero address for the native coin.
+- `moorFee` must equal the 0.15% deposit fee on E. The new notes receive E minus the fee. See [Fees](fees.md).
+- `recipient` and `refund` must be zero.
 - For the native coin, `msg.value` must equal the amount. For an ERC-20, `msg.value` must be zero and the caller must first approve the token's vault, which then pulls exactly the amount.
-- The vault measures what arrived. If that differs from the amount, the deposit reverts. This means a token that takes a fee on transfer cannot be deposited.
+- The vault measures what arrived. If that differs from E, the deposit reverts. The vault keeps the fee in its accrued fees and counts the rest as user funds. This means a token that takes a fee on transfer cannot be deposited.
 - A vault created when the pool was deployed has a per-deposit cap set then. A vault created later accepts up to 2^128 - 1 base units, the largest value a note can hold.
 - Where the deployment has a sanctions oracle, a deposit from a listed address is refused. See [Compliance](compliance.md).
 
-A deposit is sent from the depositor's own wallet, because the vault pulls the tokens from whoever calls the Pool. It is public: the chain shows the sender, the token and the amount.
+A deposit is sent from the depositor's own wallet, because the vault pulls the tokens from whoever calls the Pool. It is public: the chain shows the sender, the token, the amount and the fee.
 
 ### Vaults created on first use
 
@@ -57,7 +58,7 @@ A withdrawal spends notes and pays an EVM address from the main lane's vault.
 
 - `extAmount` is negative: its size is what the recipient receives.
 - `recipient` must be set. `msg.value` must be zero.
-- `moorFee` must equal the 0.10% fee on the amount entered, which is the amount received plus the fee. See [Fees](fees.md).
+- `moorFee` must equal the 0.15% fee on the amount entered, which is the amount received plus the fee. See [Fees](fees.md).
 - `refund` may carry native coin to the recipient from the fee lane, up to the deployment's cap.
 
 The vault pays the recipient and moves the fee into its accrued fees. A withdrawal is public: the chain shows the recipient, the token, the amount, the fee and any refund.
@@ -124,7 +125,7 @@ The adapter measures every hop's output as a balance change and never trusts a r
 | `extAmount` | int256 | Positive: deposit. Negative: amount a withdrawal recipient receives, or a swap's `amountIn`. Zero: private send |
 | `relayerFee` | uint256 | Native coin from the fee lane to the caller, in wei |
 | `refund` | uint256 | Native coin from the fee lane to the withdrawal recipient, in wei |
-| `moorFee` | uint256 | The MOOR fee in the main lane's asset. 0.10% on a withdrawal, 0.20% on a swap, zero otherwise |
+| `moorFee` | uint256 | The MOOR fee in the main lane's asset. 0.15% on a deposit or a withdrawal, 0.20% on a swap, zero on a private send |
 | `deadline` | uint256 | The last block timestamp at which the Pool accepts the transaction |
 | `token` | address | The main lane's token, zero for the native coin. Must be zero for a private send |
 | `ciphertextHashes` | bytes32[5] | keccak256 of each output ciphertext: main outputs 0 to 3, then the fee output |

@@ -83,7 +83,7 @@ There are 20 public inputs, in this order. The order is frozen with the circuit:
 | 7 | `commitment[2]` | Commitment of main output 2 |
 | 8 | `commitment[3]` | Commitment of main output 3 |
 | 9 | `commitment[4]` | Commitment of the fee-lane output |
-| 10 | `publicAmount` | Main lane, input asset, field-encoded: `+extAmount` on a deposit, `r - (amount + moorFee)` on a withdrawal or swap, 0 on a send |
+| 10 | `publicAmount` | Main lane, input asset, field-encoded: `extAmount - moorFee` on a deposit, `r - (amount + moorFee)` on a withdrawal or swap, 0 on a send |
 | 11 | `publicAsset` | Asset id of the vault the public amount moves; 0 on a send |
 | 12 | `publicAmountOut` | A swap's `minOut`; 0 otherwise |
 | 13 | `publicAssetOut` | Asset id of the swap's output token; 0 otherwise |
@@ -114,7 +114,7 @@ extDataHash = keccak256(abi.encode(ExtData)) mod r
 | `extAmount` | `int256` | Positive on a deposit, minus the amount the recipient receives on a withdrawal, minus `amountIn` on a swap, zero on a send |
 | `relayerFee` | `uint256` | Native coin, from the fee lane, to the submitter |
 | `refund` | `uint256` | Native coin, from the fee lane, to the recipient; withdrawals only |
-| `moorFee` | `uint256` | The withdrawal fee or the swap fee, in the main lane's asset; zero otherwise |
+| `moorFee` | `uint256` | The deposit, withdrawal or swap fee, in the main lane's asset; zero on a private send |
 | `deadline` | `uint256` | Last block timestamp at which the transaction is accepted |
 | `token` | `address` | Token of the main lane's vault, zero for the native coin; must be zero on a send |
 | `ciphertextHashes` | `bytes32[5]` | keccak256 of each output ciphertext: main outputs 0 to 3, then the fee output |

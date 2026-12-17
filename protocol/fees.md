@@ -6,32 +6,35 @@ A MOOR transaction can carry three costs: the MOOR fee, the relayer fee and netw
 
 | Action | MOOR fee | Relayer fee | Gas |
 |---|---|---|---|
-| Deposit | None | None (deposits are sent from the user's wallet) | Paid by the depositor |
+| Deposit | 0.15% of the amount sent | None (deposits are sent from the user's wallet) | Paid by the depositor |
 | Private send | None | If relayed | Paid by the relayer, or by the user's wallet |
-| Withdraw | 0.10% of the amount entered | If relayed | Paid by the relayer, or by the user's wallet |
+| Withdraw | 0.15% of the amount entered | If relayed | Paid by the relayer, or by the user's wallet |
 | Private swap | 0.20% of the amount entered | If relayed | Paid by the relayer, or by the user's wallet |
 
 ## MOOR fee
 
-The Pool charges a fee on what leaves the main lane in a withdrawal or a swap:
+The Pool charges a fee on what enters the pool in a deposit and on what leaves the main lane in a withdrawal or a swap:
 
-- `MOOR_FEE_BPS = 10`: 0.10% on a withdrawal.
-- `SWAP_FEE_BPS = 20`: 0.20% on a swap's input. A swap pays this fee only, with no 0.10% added.
+- `DEPOSIT_FEE_BPS = 15`: 0.15% on a deposit.
+- `MOOR_FEE_BPS = 15`: 0.15% on a withdrawal.
+- `SWAP_FEE_BPS = 20`: 0.20% on a swap's input. A swap pays this fee only, with no 0.15% added.
 
-Deposits and private sends pay no MOOR fee, relayed or not. The relayer fee and the refund pay no MOOR fee either, even when the main lane is the native coin.
+Private sends pay no MOOR fee, relayed or not. The relayer fee and the refund pay no MOOR fee either, even when the main lane is the native coin.
 
 ### How it is computed
 
 The fee is taken on the amount entered, E, which includes the fee itself:
 
+- Deposit: E = the amount the depositor sends. The new notes receive E - fee.
 - Withdrawal: E = amount the recipient receives + fee.
 - Swap: E = `amountIn` + fee.
 
 The contract computes, in base units of the token:
 
 ```
-moorFee(E) = (E * 10 + 5000) / 10000
-swapFee(E) = (E * 20 + 5000) / 10000
+depositFee(E) = (E * 15 + 5000) / 10000
+moorFee(E)    = (E * 15 + 5000) / 10000
+swapFee(E)    = (E * 20 + 5000) / 10000
 ```
 
 Division truncates, so adding 5000 rounds to the nearest base unit with an exact half rounded up. The Pool recomputes the fee from `extAmount` and `moorFee` in `ExtData` and reverts unless they match exactly. The app computes it the same way: it takes the fee from the amount the user enters and sends the rest.
@@ -40,16 +43,17 @@ Examples, for a token with 6 decimals:
 
 | Action | Amount entered (base units) | Fee | Received or swapped |
 |---|---|---|---|
-| Withdraw 100 USDC | 100,000,000 | 100,000 (0.10 USDC) | 99,900,000 |
-| Withdraw | 1,500 | 2 (1.5 rounded up) | 1,498 |
-| Withdraw | 1,234,567 | 1,235 | 1,233,332 |
+| Deposit 100 USDC | 100,000,000 | 150,000 (0.15 USDC) | 99,850,000 into the new notes |
+| Withdraw 100 USDC | 100,000,000 | 150,000 (0.15 USDC) | 99,850,000 |
+| Withdraw | 1,000 | 2 (1.5 rounded up) | 998 |
+| Withdraw | 1,234,567 | 1,852 | 1,232,715 |
 | Swap | 1,000,000 | 2,000 | 998,000 |
 
-There is no minimum and no maximum. A withdrawal of under 500 base units rounds to a fee of zero, and so does a swap of under 250 base units. A larger amount pays a proportionally larger fee.
+There is no minimum and no maximum. A deposit or withdrawal of 333 base units or less rounds to a fee of zero, and so does a swap of under 250 base units. A larger amount pays a proportionally larger fee.
 
 ### Where it goes
 
-The fee never leaves the vault during the transaction. The vault moves it from `backed`, its count of user funds, into `accruedFees`. Payouts can only take from `backed`.
+The fee never leaves the vault during the transaction. On a deposit, the asset's vault takes in the full amount sent and accrues the fee there, so only E - fee is counted as user funds. On a withdrawal or a swap, the vault moves the fee from `backed`, its count of user funds, into `accruedFees`. Payouts can only take from `backed`.
 
 `sweepFees` sends all of `accruedFees` to one fixed address, `MOOR_FEE_RECIPIENT`:
 
@@ -57,7 +61,7 @@ The fee never leaves the vault during the transaction. The vault moves it from `
 0xAC5555B2d2A5774DE73595Aefac02DB2F0A0d74d
 ```
 
-Anyone can call `sweepFees`, and it takes no argument. If a token issuer freezes the fee address, only the sweep fails. Withdrawals never send it anything, so they keep working.
+Anyone can call `sweepFees`, and it takes no argument. If a token issuer freezes the fee address, only the sweep fails. Deposits and withdrawals never send it anything, so they keep working.
 
 The rates and the fee address are constants in the current implementation. No function changes them. Only an upgrade passed by a governance vote, after its 7-day timelock, could. See [Governance](governance.md).
 
